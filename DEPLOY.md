@@ -95,6 +95,17 @@ Releases are kept, so rollback is a symlink flip:
 ln -sfnT /var/www/boxit/releases/<previous-timestamp> /var/www/boxit/current && pm2 restart boxit --update-env
 ```
 
+## Leads
+
+Every form submission is appended to `/var/www/boxit/shared/leads.jsonl`
+(one JSON object per line, owner-only), as well as emailed to the team inbox, so
+a lead survives a mail outage. Set `LEADS_FILE` in `.env.production` to store it
+elsewhere.
+
+```bash
+ssh root@91.230.110.175 "tail -n 20 /var/www/boxit/shared/leads.jsonl"
+```
+
 ## Notes
 
 - **The server runs Node 20.20.2**; Next 16 needs ≥20.9, so it is fine. The
