@@ -44,3 +44,6 @@ next-env.d.ts
 
 # claude code worktrees (created inside the repo; must never be committed)
 .claude/worktrees/
+
+# lead submissions saved locally by /api/lead
+/.leads/
