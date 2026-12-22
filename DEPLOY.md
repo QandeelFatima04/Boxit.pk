@@ -106,6 +106,90 @@ elsewhere.
 ssh root@91.230.110.175 "tail -n 20 /var/www/boxit/shared/leads.jsonl"
 ```
 
+## Online orders
+
+Only the products flagged `orderable: true` in `src/content/products.ts` (the
+Sample Kit and Seed Paper Sheets — Bulk today) can be bought online, and only
+once **all** of these are true. Until then every page shows its normal quote
+flow, exactly as before.
+
+1. `COMMERCE_ENABLED=true` in `.env.production`
+2. `ORDER_LINK_SECRET` is set (32+ random characters)
+3. `/var/www/boxit/shared/commerce.json` exists and gives the product a price
+
+Cash on Delivery additionally needs `COD_ENABLED=true` **and**
+`"cod": { "enabled": true }` in the settings file. With no payment method
+switched on, checkout shows a WhatsApp link instead of a Place order button.
+Online card/Raast payments (MCB) are not built yet; `ONLINE_PAYMENTS_ENABLED`
+does nothing.
+
+### Set it up (once)
+
+```bash
+# 1. Prices, delivery charges and COD rules. Start from the example and fill in
+#    every null; anything left null simply can't be ordered.
+scp config/commerce.example.json root@91.230.110.175:/var/www/boxit/shared/commerce.json
+ssh root@91.230.110.175 "chmod 600 /var/www/boxit/shared/commerce.json && nano /var/www/boxit/shared/commerce.json"
+
+# 2. Make the dashboard password hash on your PC (it asks for the password).
+node scripts/hash-admin-password.mjs
+
+# 3. Add to /var/www/boxit/shared/.env.production (never NEXT_PUBLIC_ anything):
+#      COMMERCE_ENABLED=true
+#      COD_ENABLED=true
+#      ORDER_LINK_SECRET=<node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))">
+#      ORDERS_NOTIFY_EMAIL=info@boxit.pk
+#      ADMIN_USERNAME=<pick one>
+#      ADMIN_PASSWORD_HASH=<the line from step 2>
+#      COMMERCE_CONFIG_FILE=/var/www/boxit/shared/commerce.json
+#      BOXIT_DB_FILE=/var/www/boxit/shared/boxit.db
+ssh root@91.230.110.175 "pm2 restart boxit --update-env"
+```
+
+Price edits in `commerce.json` take effect on the next request; no restart.
+Env changes need the restart. Changing `ORDER_LINK_SECRET` breaks every order
+link already emailed to customers, so set it once.
+
+Settings file rules: prices are whole rupees **per unit** (per sheet, per kit).
+`minQty` is the minimum order per size (300 for sheets). `maxQty` caps one line
+(1,000,000 is the hard ceiling; bigger orders are quoted). A city listed under
+`delivery.cities` uses its own fee; any other city uses `flatRate`, or is
+refused if `flatRate` is null. `freeDeliveryOver` makes delivery free at or
+above that subtotal. `cod.maxOrderValue` refuses COD above that total.
+
+### Day to day
+
+- **Dashboard:** `https://boxit.pk/admin`. Sessions last 8 hours. Five wrong
+  passwords from one address lock it for 15 minutes. Order status and payment
+  status are separate: a delivered COD order stays "Pending collection" until
+  you mark it Paid, and courier remittance is recorded on its own. Every change
+  is kept in the order's history with who made it.
+- **Customer link:** each customer gets a private link (`/order/BX-…?t=…`) by
+  email, if they gave one. Without the `t=` part the page is a 404, so order
+  numbers can't be guessed.
+- **Emails:** the team gets every order at `ORDERS_NOTIFY_EMAIL`. Customers get a
+  confirmation with the link. If mail is down the order is still saved; check the
+  dashboard.
+
+### Data, backups and rollback
+
+Orders live in SQLite at `/var/www/boxit/shared/boxit.db`, outside the releases,
+so deploys and rollbacks never touch them. Schema changes only ever add things.
+Back it up nightly (safe while the site runs):
+
+```bash
+ssh root@91.230.110.175 'mkdir -p /var/backups/boxit && chmod 700 /var/backups/boxit && \
+  (crontab -l 2>/dev/null; echo "15 3 * * * sqlite3 /var/www/boxit/shared/boxit.db \".backup /var/backups/boxit/boxit-\$(date +\%F).db\" && find /var/backups/boxit -name \"boxit-*.db\" -mtime +30 -delete") | crontab -'
+```
+
+(`apt install sqlite3` first if the command is missing.) To switch online ordering
+off instantly, set `COMMERCE_ENABLED=false` and restart; existing orders stay in
+the dashboard. A normal rollback (above) is safe too: older releases ignore the
+database.
+
+Optional hardening: restrict `/admin` and `/api/admin/` to your own IP in nginx
+(`allow <ip>; deny all;` in a `location ^~ /admin` block).
+
 ## Notes
 
 - **The server runs Node 20.20.2**; Next 16 needs ≥20.9, so it is fine. The

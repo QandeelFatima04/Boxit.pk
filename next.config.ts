@@ -23,6 +23,21 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "cdn.sanity.io" },
     ],
   },
+  async headers() {
+    // Checkout, order and admin pages: never indexed, never cached by a CDN,
+    // and an order page's secret link is never sent on to other sites.
+    const privatePage = [
+      { key: "X-Robots-Tag", value: "noindex, nofollow" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "Cache-Control", value: "private, no-store" },
+    ];
+    return [
+      { source: "/checkout", headers: privatePage },
+      { source: "/order/:path*", headers: privatePage },
+      { source: "/admin", headers: [...privatePage, { key: "X-Frame-Options", value: "DENY" }] },
+      { source: "/admin/:path*", headers: [...privatePage, { key: "X-Frame-Options", value: "DENY" }] },
+    ];
+  },
   async redirects() {
     return [
       { source: "/seed-paper-for-csr", destination: "/csr-corporate-gifts", permanent: true },

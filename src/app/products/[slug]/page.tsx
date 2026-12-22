@@ -4,6 +4,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Check, Sprout, Truck, Package } from "lucide-react";
 import { AddToQuoteButton } from "@/components/add-to-quote-button";
+import { BuyBox, PriceLabel } from "@/components/commerce/buy-box";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { EstimatorButton } from "@/components/estimator-button";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,38 @@ export default async function ProductPage({
   const related = getProductsByCategory(product.category)
     .filter((p) => p.slug !== product.slug)
     .slice(0, 4);
+
+  const ctaGrid = (
+    <>
+      {/* 2×2 grid: equal-width CTAs that never overflow the column (a
+          flex row pushed the page into horizontal scroll). Stacks on
+          phones; each cell stretches so all four share one size. */}
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:w-full">
+        <AddToQuoteButton
+          size="lg"
+          item={{
+            slug: product.slug,
+            name: product.name,
+            image: product.image,
+          }}
+        />
+        <Button asChild size="lg" variant="outline">
+          <Link href={`/quote?product=${product.slug}`}>
+            Request a quote
+          </Link>
+        </Button>
+        <EstimatorButton />
+        {/* Matches Button size="lg" (h-12/px-7/text-base) so all four
+            CTAs share one height and baseline. */}
+        <WhatsAppButton
+          source={`product-${product.slug}`}
+          label="WhatsApp us"
+          text={`Hi Boxit, I'd like a quote for "${product.name}". Quantity: ___.`}
+          className="h-12 shrink-0 whitespace-nowrap px-7 text-base"
+        />
+      </div>
+    </>
+  );
 
   return (
     <>
@@ -136,7 +169,15 @@ export default async function ProductPage({
             </p>
 
             <div className="mt-4">
-              <span className="text-xl font-bold text-brand">Custom-quoted</span>
+              {product.orderable ? (
+                <PriceLabel
+                  slug={product.slug}
+                  className="text-xl font-bold text-brand"
+                  fallback={<span className="text-xl font-bold text-brand">Custom-quoted</span>}
+                />
+              ) : (
+                <span className="text-xl font-bold text-brand">Custom-quoted</span>
+              )}
             </div>
 
             <p className="mt-3 leading-relaxed text-muted-foreground">
@@ -168,33 +209,27 @@ export default async function ProductPage({
               </ul>
             )}
 
-            {/* 2×2 grid: equal-width CTAs that never overflow the column (a
-                flex row pushed the page into horizontal scroll). Stacks on
-                phones; each cell stretches so all four share one size. */}
-            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:w-full">
-              <AddToQuoteButton
-                size="lg"
-                item={{
-                  slug: product.slug,
-                  name: product.name,
-                  image: product.image,
-                }}
+            {product.orderable ? (
+              <BuyBox
+                product={{ slug: product.slug, name: product.name, image: product.image }}
+                fallback={ctaGrid}
+                secondary={
+                  <>
+                    <Button asChild size="lg" variant="outline">
+                      <Link href={`/quote?product=${product.slug}`}>Request a quote</Link>
+                    </Button>
+                    <WhatsAppButton
+                      source={`product-${product.slug}`}
+                      label="WhatsApp us"
+                      text={`Hi Boxit, I have a question about "${product.name}".`}
+                      className="h-12 shrink-0 whitespace-nowrap px-7 text-base"
+                    />
+                  </>
+                }
               />
-              <Button asChild size="lg" variant="outline">
-                <Link href={`/quote?product=${product.slug}`}>
-                  Request a quote
-                </Link>
-              </Button>
-              <EstimatorButton />
-              {/* Matches Button size="lg" (h-12/px-7/text-base) so all four
-                  CTAs share one height and baseline. */}
-              <WhatsAppButton
-                source={`product-${product.slug}`}
-                label="WhatsApp us"
-                text={`Hi Boxit, I'd like a quote for "${product.name}". Quantity: ___.`}
-                className="h-12 shrink-0 whitespace-nowrap px-7 text-base"
-              />
-            </div>
+            ) : (
+              ctaGrid
+            )}
 
             <div className="mt-6 flex flex-wrap gap-2">
               {product.segments.map((seg) => (

@@ -48,6 +48,13 @@ export type Product = {
   imageFrame?: "tall";
   /** Fixed-price productized item → purchasable. Otherwise → request a quote. */
   purchasable: boolean;
+  /**
+   * Can be bought online through the cart and checkout. This is the only flag
+   * the order API trusts, and only together with a price in the server's
+   * commerce settings file (see lib/commerce/config.ts). Everything else keeps
+   * its Request a Quote flow.
+   */
+  orderable?: boolean;
   price?: number; // PKR, required when purchasable *unless* variants are used
   /**
    * Size options priced per unit. When present, `price` is not used — the line

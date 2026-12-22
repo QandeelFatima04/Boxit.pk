@@ -34,6 +34,24 @@ function hit(map: Map<string, Window>, key: string, limit: number, windowMs: num
   return w.count <= limit;
 }
 
+const buckets = new Map<string, Map<string, Window>>();
+
+/**
+ * General-purpose limiter: true while `key` has made at most `limit` calls to
+ * `bucket` in the current window. Used by checkout and admin login.
+ */
+export function rateLimit(bucket: string, key: string, limit: number, windowMs: number): boolean {
+  let map = buckets.get(bucket);
+  if (!map) buckets.set(bucket, (map = new Map()));
+  return hit(map, key, limit, windowMs);
+}
+
+/** Like rateLimit, but only looks: true while `key` is still under `limit`. */
+export function underLimit(bucket: string, key: string, limit: number): boolean {
+  const w = buckets.get(bucket)?.get(key);
+  return !w || w.resetAt <= Date.now() || w.count < limit;
+}
+
 /** The visitor's IP: Cloudflare's header first, then nginx's. */
 export function clientIp(request: Request): string {
   const h = request.headers;

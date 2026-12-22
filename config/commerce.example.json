@@ -1,0 +1,31 @@
+{
+  "_readme": "Copy to /var/www/boxit/shared/commerce.json on the server and fill in the null values. Anything left null cannot be ordered. Prices are whole rupees per unit (per sheet, per kit). Only products marked orderable in src/content/products.ts can appear here. See DEPLOY.md, 'Online orders'.",
+  "products": {
+    "sample-kit": {
+      "unitNoun": "kits",
+      "unitPrice": null,
+      "minQty": 1,
+      "maxQty": null
+    },
+    "seed-paper-sheets-bulk": {
+      "unitNoun": "sheets",
+      "variants": [
+        { "key": "small", "label": "9\" × 12\"", "unitPrice": null, "minQty": 300, "maxQty": null },
+        { "key": "large", "label": "15\" × 20\"", "unitPrice": null, "minQty": 300, "maxQty": null }
+      ]
+    }
+  },
+  "delivery": {
+    "cities": [
+      { "name": "Lahore", "fee": null }
+    ],
+    "flatRate": null,
+    "freeDeliveryOver": null,
+    "estimate": null
+  },
+  "cod": {
+    "enabled": false,
+    "fee": 0,
+    "maxOrderValue": null
+  }
+}

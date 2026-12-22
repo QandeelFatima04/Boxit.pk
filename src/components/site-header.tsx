@@ -127,8 +127,8 @@ export function SiteHeader({
 
         <div className="flex items-center gap-2">
           <button
-            aria-label="Open quote list"
-            title="Your quote list"
+            aria-label="Open cart"
+            title="Your cart"
             onClick={() => setCartOpen(true)}
             className={`relative grid h-10 w-10 place-items-center rounded-full transition ${
               onDark ? "text-white hover:bg-white/15" : "hover:bg-muted"
