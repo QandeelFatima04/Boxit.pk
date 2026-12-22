@@ -15,6 +15,7 @@ export const products: Product[] = [
     category: "seed-paper",
     segments: ["csr-corporate-gifts", "plantable-brand-materials", "weddings-events"],
     purchasable: true,
+    orderable: true,
     price: 3500,
     leadTime: "Ships in 2–3 working days",
     features: [
@@ -257,6 +258,7 @@ export const products: Product[] = [
       "/images/products/seed-paper-sheets-stack.jpg",
     ],
     purchasable: true,
+    orderable: true,
     // Priced per sheet by size, not as a flat SKU. Figures are the 01-colour
     // per-unit rates from the production pricing sheet (see content/estimator.ts,
     // format key "seed-paper-sheets"): small 9"×12" Rs 100, large 15"×20" Rs 200.

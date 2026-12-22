@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Check, Sprout } from "lucide-react";
 import { AddToQuoteButton } from "@/components/add-to-quote-button";
+import { BuyBox, PriceLabel } from "@/components/commerce/buy-box";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { Guarantees } from "@/components/sections";
 import { ProductJsonLd } from "@/components/json-ld";
@@ -60,30 +61,48 @@ export default function SampleKitPage() {
             </p>
 
             <div className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="text-2xl font-bold sm:text-3xl">
-                Price on request
-              </span>
+              <PriceLabel
+                slug={kit.slug}
+                className="text-2xl font-bold sm:text-3xl"
+                fallback={
+                  <span className="text-2xl font-bold sm:text-3xl">
+                    Price on request
+                  </span>
+                }
+              />
               <span className="text-sm font-medium text-brand">
                 Credited in full against your first bulk order
               </span>
             </div>
 
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <AddToQuoteButton
-                size="lg"
-                label="Request the kit"
-                item={{
-                  slug: kit.slug,
-                  name: kit.name,
-                  image: kit.image,
-                }}
-              />
-              <WhatsAppButton
-                source="sample-kit"
-                label="Ask about the kit"
-                text="Hi Boxit, I'd like to know more about the Green Packaging Sample Kit. What's included and how soon can it ship?"
-              />
-            </div>
+            <BuyBox
+              product={{ slug: kit.slug, name: kit.name, image: kit.image }}
+              fallback={
+                <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                  <AddToQuoteButton
+                    size="lg"
+                    label="Request the kit"
+                    item={{
+                      slug: kit.slug,
+                      name: kit.name,
+                      image: kit.image,
+                    }}
+                  />
+                  <WhatsAppButton
+                    source="sample-kit"
+                    label="Ask about the kit"
+                    text="Hi Boxit, I'd like to know more about the Green Packaging Sample Kit. What's included and how soon can it ship?"
+                  />
+                </div>
+              }
+              secondary={
+                <WhatsAppButton
+                  source="sample-kit"
+                  label="Ask about the kit"
+                  text="Hi Boxit, I'd like to know more about the Green Packaging Sample Kit. What's included and how soon can it ship?"
+                />
+              }
+            />
             <p className="mt-3 text-sm text-muted-foreground">
               {kit.leadTime ? `${kit.leadTime} · ` : ""}Ships nationwide across
               Pakistan.

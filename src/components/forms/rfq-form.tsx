@@ -19,7 +19,8 @@ export function RfqForm({
 }) {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
-  const { items, clear } = useCart();
+  // Only quote lines go into a quote; items bought online go through checkout.
+  const { quoteItems: items, clearQuote: clear } = useCart();
 
   // Items the visitor added, e.g. "Plantable Calendars ×2",
   // or with a chosen size: "Seed Paper Sheets (9\" × 12\") ×300"

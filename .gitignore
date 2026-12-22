@@ -47,3 +47,6 @@ next-env.d.ts
 
 # lead submissions saved locally by /api/lead
 /.leads/
+
+# local orders database and commerce settings (see config/commerce.example.json)
+/.data/

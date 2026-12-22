@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
 import { AddToQuoteButton } from "@/components/add-to-quote-button";
+import { CardBuyAction, PriceLabel } from "@/components/commerce/buy-box";
 import type { Product } from "@/content/types";
 
 function Placeholder({ name }: { name: string }) {
@@ -35,6 +36,22 @@ export function ProductCard({ product }: { product: Product }) {
         : [];
   const [active, setActive] = useState(0);
   const activeSrc = gallery[active];
+
+  const quoteLabel = (
+    <span className="whitespace-nowrap text-sm font-semibold text-brand">
+      Price on request
+    </span>
+  );
+  const quoteButton = (
+    <AddToQuoteButton
+      size="sm"
+      item={{
+        slug: product.slug,
+        name: product.name,
+        image: product.image,
+      }}
+    />
+  );
 
   return (
     <div
@@ -112,17 +129,21 @@ export function ProductCard({ product }: { product: Product }) {
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
           {/* whitespace-nowrap keeps the price label on one line so it reads
               as a single value against the CTA, rather than wrapping. */}
-          <span className="whitespace-nowrap text-sm font-semibold text-brand">
-            Price on request
-          </span>
-          <AddToQuoteButton
-            size="sm"
-            item={{
-              slug: product.slug,
-              name: product.name,
-              image: product.image,
-            }}
-          />
+          {product.orderable ? (
+            <>
+              <PriceLabel
+                slug={product.slug}
+                className="whitespace-nowrap text-sm font-semibold text-brand"
+                fallback={quoteLabel}
+              />
+              <CardBuyAction slug={product.slug} fallback={quoteButton} />
+            </>
+          ) : (
+            <>
+              {quoteLabel}
+              {quoteButton}
+            </>
+          )}
         </div>
       </div>
     </div>

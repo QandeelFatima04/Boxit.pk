@@ -17,6 +17,7 @@ cp .env.example .env.local   # fill in what you have (all optional in dev)
 npm run dev                  # http://localhost:3000
 npm run build                # production build
 npm run lint
+npm test                     # pricing, MOQ, order and sign-in tests
 ```
 
 ## Deployment
@@ -30,6 +31,7 @@ See `.env.example`. Everything is optional in development:
 - `NEXT_PUBLIC_GA_ID`, `NEXT_PUBLIC_FB_PIXEL_ID` — analytics (no-op if unset)
 - `RESEND_API_KEY`, `LEADS_NOTIFY_EMAIL` — email notifications for leads
 - `NEXT_PUBLIC_SANITY_*` — optional CMS (local content is the default)
+- `COMMERCE_ENABLED`, `COD_ENABLED`, `ORDER_LINK_SECRET`, `ORDERS_NOTIFY_EMAIL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH` — online orders (server-only; see DEPLOY.md)
 
 ## Structure
 
@@ -52,10 +54,10 @@ Content lives in `src/content/*` as typed objects, each with **SEO fields** (`se
 
 ## Commerce
 
-- **Quote-only.** Nothing is sold or paid for on the site: there is no checkout, no cart total and no payment method (COD included).
-- Every product — the sample kit included — shows *Price on request* and routes to **Request a quote**, WhatsApp or the cost estimator.
-- The "quote list" (context + localStorage, `src/components/cart/`) collects items so a visitor can send several at once from `/quote`.
-- `price`/`variants` in `src/content/products.ts` are internal reference rates only; nothing charges from them.
+- **Quote-first.** Every product routes to **Request a quote**, WhatsApp or the cost estimator. The "quote list" (context + localStorage, `src/components/cart/`) collects items so a visitor can send several at once from `/quote`.
+- **Limited online ordering (off by default).** Products with `orderable: true` (the sample kit and bulk seed sheets) can also be added to the cart and bought with Cash on Delivery, but only when `COMMERCE_ENABLED=true`, `ORDER_LINK_SECRET` is set and the server's `commerce.json` prices them. Otherwise the site is quote-only, as before. Setup, settings and backups: [DEPLOY.md → Online orders](DEPLOY.md#online-orders).
+- Prices, minimum quantities, delivery charges and COD rules come only from the server's settings file and are re-checked on every request; nothing the browser sends is trusted. `price`/`variants` in `src/content/products.ts` are internal reference rates only and are never charged.
+- Code: `src/lib/commerce/` (settings, pricing, orders), `src/lib/db.ts` (SQLite), `src/app/api/{commerce,orders,admin}/`, `/checkout`, `/order/[number]`, `/admin`. Tests: `npm test`.
 
 ## Before launch (open items)
 

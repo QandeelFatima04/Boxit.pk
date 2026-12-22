@@ -75,7 +75,8 @@ export function PackagingQuiz() {
   const [contact, setContact] = useState({ name: "", phone: "", email: "" });
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState<string | null>(null);
-  const { items, clear } = useCart();
+  // Only quote lines go into a quote; items bought online go through checkout.
+  const { quoteItems: items, clearQuote: clear } = useCart();
   const cardRef = useRef<HTMLDivElement>(null);
 
   // Steps have different heights, so a later question can end up under the
