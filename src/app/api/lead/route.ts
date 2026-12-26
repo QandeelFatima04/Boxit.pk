@@ -122,7 +122,7 @@ async function notifyTeam(payload: LeadPayload): Promise<boolean> {
 async function confirmToLead(payload: LeadPayload) {
   if (!payload.email || !isEmail(payload.email)) return;
   if (!allowConfirmation(payload.email)) {
-    console.warn("[lead] confirmation skipped: rate limit", payload.email);
+    console.warn("[lead] confirmation skipped: rate limit");
     return;
   }
 
@@ -205,7 +205,7 @@ export async function POST(request: Request) {
     return fail("Please add an email or phone number so we can send your quote.", 400);
   }
 
-  console.log("[lead]", JSON.stringify(payload));
+  console.log("[lead] received", payload.type); // no personal details in the logs
   const [saved, notified] = await Promise.all([saveLead(payload), notifyTeam(payload)]);
 
   // If the lead is neither on disk nor in the inbox, it is lost: say so, so the

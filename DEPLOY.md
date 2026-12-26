@@ -1,5 +1,9 @@
 # Deploying boxit.pk
 
+> **Out of date.** This describes the old server, which was erased on 2026-12-27.
+> The current setup, deploy steps and rollback are in [deploy/README.md](deploy/README.md).
+> Do not reuse the old deploy key or GitHub secrets.
+
 Merging to `main` builds and restarts the site on the VPS, via
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml). It can also be run
 by hand from the repo's **Actions** tab (*Deploy boxit.pk* → *Run workflow*).
