@@ -1,10 +1,10 @@
 import net from "node:net";
 
-// Minimal SMTP client for the Mailcow relay that runs on the same VPS.
-// Postfix trusts localhost (mynetworks), so no auth/password is needed, and
-// outbound is SPF-aligned (sent from the MX IP) and DKIM-signed by Mailcow.
-//
-// Deliberately dependency-free: a single plaintext hop to 127.0.0.1:25.
+// Outgoing mail. Two transports, both dependency-free:
+//   1. Resend's HTTPS API, used whenever RESEND_API_KEY is set. The sending
+//      domain must be verified in Resend first.
+//   2. Otherwise a plaintext SMTP hop to a relay on the same machine
+//      (127.0.0.1:25 by default), for a server that runs its own mail.
 
 export type OutMail = {
   fromName: string;
@@ -59,7 +59,32 @@ function buildMessage(mail: OutMail): string {
   return headers + body + "\r\n.\r\n";
 }
 
+async function sendViaResend(mail: OutMail, apiKey: string): Promise<void> {
+  const fromName = headerSafe(mail.fromName);
+  const from = headerSafe(mail.fromAddr);
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: fromName ? `${fromName} <${from}>` : from,
+      to: [headerSafe(mail.to)],
+      ...(mail.replyTo ? { reply_to: headerSafe(mail.replyTo) } : {}),
+      subject: headerSafe(mail.subject),
+      text: mail.text,
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+  // Status only: the response body can repeat the recipient's address.
+  if (!res.ok) throw new Error(`Resend refused the message (HTTP ${res.status})`);
+}
+
+/** Send one plain-text email. Rejects if the transport does not accept it. */
 export function sendMailLocal(mail: OutMail): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  return apiKey ? sendViaResend(mail, apiKey) : sendViaSmtp(mail);
+}
+
+function sendViaSmtp(mail: OutMail): Promise<void> {
   return new Promise((resolve, reject) => {
     const from = headerSafe(mail.fromAddr);
     const to = headerSafe(mail.to);
