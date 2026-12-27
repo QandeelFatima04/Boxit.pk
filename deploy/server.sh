@@ -4,6 +4,7 @@
 #   server.sh setup              create the account, folders, service and daily enquiry backup
 #   server.sh release <bundle>   build a git bundle's HEAD, switch to it, undo if it fails its check
 #   server.sh rollback           go back to the previous release
+#   server.sh email              ask for the Resend key and inbox (the key is never shown)
 #   server.sh site-on            certificate + nginx site for boxit.pk
 #   server.sh site-off           take boxit.pk's nginx site away again
 set -euo pipefail
@@ -52,6 +53,16 @@ rollback)
   P=$(readlink $B/previous) || { echo "no previous release"; exit 1; }
   C=$(readlink $B/current); ln -sfnT "$P" $B/current; ln -sfnT "$C" $B/previous
   systemctl restart boxit; healthy && echo "ROLLED-BACK to $P";;
+email)
+  umask 077
+  read -rsp "Paste Boxit's new Resend API key (nothing will show), then press Enter: " K; echo; K=$(printf %s "$K" | tr -d '[:space:]')
+  [[ $K =~ ^re_[A-Za-z0-9_]{16,}$ ]] || { echo "That does not look like a Resend key (it starts with re_). Nothing was changed."; exit 1; }
+  read -rp "Email address that should receive Boxit enquiries: " M; M=$(printf %s "$M" | tr -d '[:space:]')
+  [[ $M =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] || { echo "That is not a valid email address. Nothing was changed."; exit 1; }
+  T=$(mktemp /etc/boxit/.env.XXXXXX)
+  { grep -vE '^(RESEND_API_KEY|LEADS_NOTIFY_EMAIL)=' /etc/boxit/env || true; printf 'RESEND_API_KEY=%s\nLEADS_NOTIFY_EMAIL=%s\n' "$K" "$M"; } > "$T"
+  unset K; chown root:boxit "$T"; chmod 640 "$T"; mv "$T" /etc/boxit/env
+  systemctl restart boxit; healthy && echo "EMAIL-SETTINGS-SAVED  Boxit enquiries will go to: $M";;
 site-on)
   A=/etc/nginx/sites-available/boxit.pk; L=/etc/nginx/sites-enabled/zz-boxit.pk
   if [ ! -e /etc/letsencrypt/live/boxit.pk/fullchain.pem ]; then
@@ -65,5 +76,5 @@ site-on)
   reload_nginx || { rm -f $L; reload_nginx; exit 1; }
   echo SITE-ON;;
 site-off) rm -f /etc/nginx/sites-enabled/zz-boxit.pk; reload_nginx; echo SITE-OFF;;
-*) sed -n 2,10p "$0"; exit 2;;
+*) sed -n 2,11p "$0"; exit 2;;
 esac
